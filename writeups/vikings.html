@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Kaidra — portfólio de segurança ofensiva.">
+<title>Vikings — Kaidra</title>
+<link rel="stylesheet" href="../assets/app.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<input type="checkbox" id="nt" class="nav-toggle">
+<label for="nt" class="nav-burger"><span class="mk">☰</span> Menu</label>
+<div class="layout">
+<aside class="sidebar">
+<a class="sb-brand" href="../index.html"><span class="mark">K</span>Kaidra<span class="tag">X</span></a>
+<div class="sb-sub">Segurança ofensiva</div>
+<button type="button" id="themeToggle" class="theme-toggle" aria-label="Alternar tema"><span class="tt-ico tt-to-light">☀</span><span class="tt-ico tt-to-dark">☾</span><span class="tt-lbl tt-to-light">Tema claro</span><span class="tt-lbl tt-to-dark">Tema escuro</span></button>
+<nav class="sb-nav">
+<a href="../index.html">LEIA-ME</a>
+<div class="sb-group">Certificações e notas</div>
+<a href="../certificacoes/roteiro.html">Roteiro: virar pentester / red team</a>
+<div class="sb-group">Relatórios</div>
+<a href="../writeups/htb-unclaimed.html">HTB — Unclaimed</a>
+<a href="../writeups/htb-eureka.html">HTB — Eureka</a>
+<a href="../writeups/vulnhub-napping.html">VulnHub — Napping</a>
+<a href="../writeups/vikings.html" class="active">VulnHub — Vikings</a>
+<a href="../writeups/vulnhub-lupinone.html">VulnHub — LupinOne</a>
+<div class="sb-group">Máquinas / Labs</div>
+<a href="../writeups/fit-healthy.html">FIT Healthy</a>
+<a href="../writeups/cartao-seguro.html">Cartão Seguro</a>
+<a href="../writeups/windows-privesc.html">Windows: Scheduled Task</a>
+<div class="sb-group">Artigos / Blog</div>
+<a href="../artigos/index.html">Todos os posts</a>
+<a href="../artigos/linux-privesc.html">Arsenal de Linux PrivEsc</a>
+<div class="sb-group">Projetos</div>
+<a href="../home-lab/index.html">Home Lab</a>
+</nav>
+<div class="sb-foot">Material de estudo · labs autorizados · <a href="../index.html#contato">contato</a></div>
+</aside>
+<main class="content">
+<section class="writeup" id="vikings"><div class="wrap">
+  <a class="back" href="../index.html#vulnhub">← voltar ao portfólio</a>
+  <h1>Vikings — da web ao root</h1>
+  <div class="meta-row">
+    <span class="plat">VulnHub</span>
+    <span class="diff critico">CRÍTICO</span>
+    <span class="tag">dir enum</span><span class="tag">info disclosure</span><span class="tag">password cracking</span>
+    <span class="tag">esteganografia</span><span class="tag">cred vazada</span><span class="tag">RPyC privesc</span>
+  </div>
+
+  <div class="wu-sec">
+    <h2>resumo</h2>
+    <p class="u-muted">Boot2root da VulnHub. O caminho encadeia enumeração web → um bloco Base64 que esconde um ZIP com senha fraca (quebrada no John) → esteganografia numa imagem JPEG escondendo credenciais → acesso SSH (foothold) → privesc por um serviço RPyC rodando como root e sem autenticação.</p>
+  </div>
+
+  <div class="wu-sec">
+    <h2>a cadeia</h2>
+    <ol class="steps">
+      <li><span class="num">1</span><div class="body"><span class="st">Recon — nmap</span>
+        <p>Dois serviços: SSH (OpenSSH 7.6p1) e HTTP (Apache 2.4.29). O script <code>http-ls</code> revela o diretório <code>/site/</code>, ponto de partida.</p>
+        <pre><code>nmap -Pn -p- -n -A -sS -sV 192.168.56.101</code></pre></div></li>
+      <li><span class="num">2</span><div class="body"><span class="st">Enumeração de diretórios</span>
+        <p>Fuzzing em <code>/site/</code> acha <code>war.txt</code> (HTTP 200), que aponta para o diretório oculto <code>/war-is-over</code>.</p>
+        <pre><code>gobuster dir -u http://192.168.56.101/site/ \
+  -w common.txt -x php,txt,bak,zip</code></pre></div></li>
+      <li><span class="num">3</span><div class="body"><span class="st">Info disclosure — Base64</span>
+        <p><code>/war-is-over</code> devolve um bloco enorme em Base64. Base64 não é criptografia — é codificação reversível; decodificar gera um ZIP protegido por senha.</p>
+        <pre><code>curl http://192.168.56.101/site/war-is-over/ | base64 -d &gt; descripto</code></pre></div></li>
+      <li><span class="num">4</span><div class="body"><span class="st">Senha fraca — John the Ripper</span>
+        <p>A senha do ZIP era fraca: extraída com <code>zip2john</code> e quebrada por dicionário (rockyou).</p>
+        <pre><code>zip2john descripto.zip &gt; hash.txt
+john hash.txt --wordlist=rockyou.txt   # → <span class="masked">[senha — mascarada]</span></code></pre></div></li>
+      <li><span class="num">5</span><div class="body"><span class="st">Esteganografia — ZIP embutido em JPEG</span>
+        <p>Dentro do ZIP havia a imagem <code>king</code> (JPEG) com um ZIP concatenado após o fim da imagem (binwalk acha a assinatura no offset <code>0x15D03F</code>). Recortar e extrair revela as credenciais do usuário <code>floki</code>.</p>
+        <pre><code>binwalk king
+tail -c +1429568 king &gt; king.zip
+unzip king.zip &amp;&amp; cat user   # → floki : <span class="masked">[mascarada]</span></code></pre></div></li>
+      <li><span class="num">6</span><div class="body"><span class="st">Foothold — SSH como floki</span>
+        <p>Login SSH com as credenciais da imagem (Ubuntu 18.04). Flag de usuário em <code>/home/ragnar/user.txt</code>.</p>
+        <pre><code>ssh floki@192.168.56.101</code></pre></div></li>
+      <li><span class="num">7</span><div class="body"><span class="st">Privesc — RPyC como root sem autenticação</span>
+        <p>Um serviço <b>RPyC</b> (Remote Python Call) roda como root e aceita conexões sem autenticação = execução de código Python como root. <code>floki</code> não podia executar o <code>python3.6</code> do <code>ragnar</code> (permissões 754); copiar o binário cria um arquivo cujo dono é <code>floki</code>, com permissão de execução. Com um Python utilizável, conecta no RPyC e roda código como root → shell SUID.</p>
+        <pre><code>ps -eo pid,user,cmd | grep -i rpyc
+cp /usr/bin/python3.6 /tmp/py &amp;&amp; chmod +x /tmp/py
+# conecta no RPyC, executa como root, gera /tmp/rootbash SUID
+/tmp/rootbash -p   # uid=0 (root) → /root/root.txt</code></pre></div></li>
+    </ol>
+  </div>
+
+  <div class="wu-sec">
+    <h2>mecanismo — por que funciona</h2>
+    <div class="mech">
+      <p><b>Base64:</b> é codificação reversível, não criptografia — qualquer "segredo" guardado assim está em texto claro para quem decodificar.</p>
+      <p><b>Esteganografia / arquivo concatenado:</b> um JPEG válido continua válido com outro arquivo colado após o marcador de fim da imagem. O <code>binwalk</code> encontra a assinatura do ZIP num offset; você recorta a partir dali com <code>tail -c</code> e extrai.</p>
+      <p><b>RPyC como root:</b> o serviço executa objetos/código Python no próprio processo. Rodando como root e sem exigir autenticação, qualquer cliente executa código como root. Classe: autenticação ausente em serviço crítico (CWE-306). O truque do <code>cp</code> contorna a permissão 754 — copiar gera um novo arquivo de dono <code>floki</code>, que então pode executá-lo.</p>
+    </div>
+  </div>
+
+  <div class="wu-sec">
+    <h2>detecção / mitigação</h2>
+    <div class="fix"><ul>
+      <li>Nunca rodar serviço como root — privilégio mínimo. Exigir autenticação/ACL no RPyC ou restringir a escuta a <code>localhost</code>.</li>
+      <li>Senhas fortes; não guardar segredos em arquivos ou imagens acessíveis — usar cofre de segredos.</li>
+      <li>Não expor dado sensível no web; remover arquivos como <code>war.txt</code> e desabilitar listagem de diretório.</li>
+      <li><b>Detecção:</b> processo <code>python</code> filho de um serviço root ouvindo em porta incomum, e downloads de arquivos não referenciados (<code>.zip</code>/<code>.txt</code>) no log do Apache.</li>
+    </ul></div>
+  </div>
+</div></section>
+<footer><div class="wrap">
+  <span class="foot-note">// construído para estudo de pentest · labs próprios e autorizados</span>
+  <div class="links"><a href="../index.html">topo ↑</a><span class="foot-note">DCPT → CRTA → eJPT → CRTP → CPTS → OSCP</span></div>
+</div></footer>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Artigos e blog de KaidraX — notas técnicas por classe de falha e análises de CVE.">
+<title>Artigos / Blog — KaidraX</title>
+<link rel="stylesheet" href="../assets/app.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<input type="checkbox" id="nt" class="nav-toggle">
+<label for="nt" class="nav-burger"><span class="mk">☰</span> Menu</label>
+<div class="layout">
+<aside class="sidebar">
+<a class="sb-brand" href="../index.html"><span class="mark">K</span>Kaidra<span class="tag">X</span></a>
+<div class="sb-sub">Segurança ofensiva</div>
+<button type="button" id="themeToggle" class="theme-toggle" aria-label="Alternar tema"><span class="tt-ico tt-to-light">☀</span><span class="tt-ico tt-to-dark">☾</span><span class="tt-lbl tt-to-light">Tema claro</span><span class="tt-lbl tt-to-dark">Tema escuro</span></button>
+<nav class="sb-nav">
+<a href="../index.html">LEIA-ME</a>
+<div class="sb-group">Certificações e notas</div>
+<a href="../certificacoes/roteiro.html">Roteiro: virar pentester / red team</a>
+<div class="sb-group">Relatórios</div>
+<a href="../writeups/htb-unclaimed.html">HTB — Unclaimed</a>
+<a href="../writeups/htb-eureka.html">HTB — Eureka</a>
+<a href="../writeups/vulnhub-napping.html">VulnHub — Napping</a>
+<a href="../writeups/vikings.html">VulnHub — Vikings</a>
+<a href="../writeups/vulnhub-lupinone.html">VulnHub — LupinOne</a>
+<div class="sb-group">Máquinas / Labs</div>
+<a href="../writeups/fit-healthy.html">FIT Healthy</a>
+<a href="../writeups/cartao-seguro.html">Cartão Seguro</a>
+<a href="../writeups/windows-privesc.html">Windows: Scheduled Task</a>
+<div class="sb-group">Artigos / Blog</div>
+<a href="../artigos/index.html" class="active">Todos os posts</a>
+<a href="../artigos/linux-privesc.html">Arsenal de Linux PrivEsc</a>
+<div class="sb-group">Projetos</div>
+<a href="../home-lab/index.html">Home Lab</a>
+</nav>
+<div class="sb-foot">Material de estudo · labs autorizados · <a href="../index.html#contato">contato</a></div>
+</aside>
+<main class="content">
+
+  <a class="back" href="../index.html">← voltar ao LEIA-ME</a>
+
+  <section class="hero" id="top">
+    <div class="eyebrow">artigos / blog</div>
+    <h1>Artigos & blog</h1>
+    <p class="lead-big">Notas técnicas por classe de falha e análises de CVE em destaque — o mecanismo por trás da vulnerabilidade, como detectar e como mitigar. Nada de exploit pronto: o foco é entender e defender.</p>
+  </section>
+
+  <section class="block" id="artigos">
+    <div class="plat-head"><div class="eyebrow">publicações</div><span class="count">8 artigos</span></div>
+    <div class="grid">
+      <a class="card" href="CVE-2026-139281.html">
+        <div class="top"><span class="plat">CVE · 2026-11-30</span><span class="diff critico">CRÍTICO</span></div>
+        <h3>CVE-2026-139281 — Netfilter: pacote IPv6 fura o firewall do Linux</h3>
+        <p>Bug de 21 anos no conntrack IPv6: um offset de 8 bits trunca e faz firewall e serviço lerem o mesmo pacote de formas diferentes (CVSS 9.1). Firewall bypass remoto e não autenticado — mecanismo, detecção e mitigação.</p>
+        <div class="tags"><span class="tag">firewall bypass</span><span class="tag">Netfilter/IPv6</span></div>
+        <span class="go">ler análise →</span>
+      </a>
+      <a class="card" href="CVE-2026-90436.html">
+        <div class="top"><span class="plat">CVE · 2026-11-06</span><span class="diff critico">CRÍTICO</span></div>
+        <h3>CVE-2026-90436 — Confluence Data Center: RCE via Apache Axis legado</h3>
+        <p>Biblioteca Apache Axis 1.x (EOL desde ~2006) embarcada no Confluence desserializa SOAP e vira RCE sem autenticação (CVSS 9.8). Exploração ativa, também no N-able N-central e na CISA KEV — mecanismo, detecção e mitigação.</p>
+        <div class="tags"><span class="tag">desserialização</span><span class="tag">Confluence</span></div>
+        <span class="go">ler análise →</span>
+      </a>
+      <a class="card" href="CVE-2026-115731.html">
+        <div class="top"><span class="plat">CVE · 2026-11-17</span><span class="diff critico">CRÍTICO</span></div>
+        <h3>CVE-2026-115731 — Puppet Enterprise RCE por desserialização</h3>
+        <p>Relatório de agente com tipo rich-data forjado vira RCE no Puppet Server (CVSS 9.4), explorado um dia após o patch e já na CISA KEV. Mecanismo, detecção e hardening do autosign.</p>
+        <div class="tags"><span class="tag">desserialização</span><span class="tag">Puppet</span></div>
+        <span class="go">ler análise →</span>
+      </a>
+      <a class="card" href="CVE-2026-114713.html">
+        <div class="top"><span class="plat">CVE · 2026-11-08</span><span class="diff alto">ALTO</span></div>
+        <h3>CVE-2026-114713 — UnrealIRCd: tag de mensagem vira injeção de comando</h3>
+        <p>Tag IRCv3 não escapada no labeled-response deixa um usuário comum injetar comandos entre servidores com autoridade de servidor (CVSS 8.6). Exploração ativa e na KEV — mecanismo, detecção e patch.</p>
+        <div class="tags"><span class="tag">injeção de comando</span><span class="tag">UnrealIRCd</span></div>
+        <span class="go">ler análise →</span>
+      </a>
+      <a class="card" href="CVE-2026-98432.html">
+        <div class="top"><span class="plat">CVE · 2026-11-09</span><span class="diff critico">CRÍTICO</span></div>
+        <h3>CVE-2026-98432 — UAF no TCP/IPv4 do kernel Linux</h3>
+        <p>Use-after-free no caminho TCP/IPv4 do kernel vira RCE remoto não autenticado (CVSS 9.8). RHEL já corrigido; o que o mecanismo significa e como priorizar o patch.</p>
+        <div class="tags"><span class="tag">use-after-free</span><span class="tag">kernel</span><span class="tag">RCE remoto</span></div>
+        <span class="go">ler análise →</span>
+      </a>
+      <a class="card" href="CVE-2026-123158.html">
+        <div class="top"><span class="plat">CVE · 2026-11-09</span><span class="diff alto">ALTO</span></div>
+        <h3>CVE-2026-123158 — OpenSSH “SSHole”</h3>
+        <p>Senha longa (257–1024 bytes) contorna a autenticação em contas só-chave no OpenSSH sobre musl com PAM off. Auth bypass sob exploração ativa — detecção e hardening.</p>
+        <div class="tags"><span class="tag">auth bypass</span><span class="tag">OpenSSH</span><span class="tag">musl</span></div>
+        <span class="go">ler análise →</span>
+      </a>
+      <a class="card" href="CVE-2026-111760.html">
+        <div class="top"><span class="plat">CVE · 2026-11-11</span><span class="diff alto">ALTO</span></div>
+        <h3>CVE-2026-111760 — Git clone recursivo executa código</h3>
+        <p>Integer truncation no index do Git vira execução de código ao clonar submódulos de repo malicioso. Supply chain do dev — por que acontece e como clonar com segurança.</p>
+        <div class="tags"><span class="tag">integer truncation</span><span class="tag">Git</span><span class="tag">supply chain</span></div>
+        <span class="go">ler análise →</span>
+      </a>
+      <a class="card" href="linux-privesc.html">
+        <div class="top"><span class="plat">cheatsheet</span><span class="diff estudo">TÉCNICAS</span></div>
+        <h3>Arsenal de Linux PrivEsc</h3>
+        <p>Compêndio de vetores: sudo/GTFOBins, LD_PRELOAD e LD_LIBRARY_PATH, cron PATH hijack, tar wildcard injection, SUID + Exim CVE-2016-1531, bash function import, PS4/xtrace e NFS no_root_squash.</p>
+        <div class="tags"><span class="tag">sudo</span><span class="tag">SUID</span><span class="tag">LD_PRELOAD</span><span class="tag">wildcard inj.</span><span class="tag">NFS</span></div>
+        <span class="go">ler notas →</span>
+      </a>
+    </div>
+  </section>
+
+  <footer>
+    <span class="foot-note">// material de estudo · labs próprios e autorizados · nada deve ser usado contra sistemas sem autorização</span>
+    <div class="links"><a href="../index.html">topo ↑</a><a href="https://github.com/KaidraX">github</a></div>
+  </footer>
+
+</main>
+</div>
+</body>
+</html>
