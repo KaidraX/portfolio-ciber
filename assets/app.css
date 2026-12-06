@@ -251,3 +251,6 @@ footer .links{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;font-family:va
   .content > *{padding-inline:20px;max-width:none}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+.ck-h{font-size:.95rem;margin:18px 0 4px;color:var(--fg)}
+.checklist .ev{font-family:var(--mono);font-size:.76rem;color:var(--soft);margin-left:6px}
+.checklist .ev a{color:var(--accent)}
