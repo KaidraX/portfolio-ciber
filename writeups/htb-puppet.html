@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Kaidra — portfólio de segurança ofensiva.">
+<title>HTB Puppet — Kaidra</title>
+<link rel="stylesheet" href="../assets/app.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<input type="checkbox" id="nt" class="nav-toggle">
+<label for="nt" class="nav-burger"><span class="mk">☰</span> Menu</label>
+<div class="layout">
+<aside class="sidebar">
+<a class="sb-brand" href="../index.html"><span class="mark">K</span>Kaidra<span class="tag">X</span></a>
+<div class="sb-sub">Segurança ofensiva</div>
+<button type="button" id="themeToggle" class="theme-toggle" aria-label="Alternar tema"><span class="tt-ico tt-to-light">☀</span><span class="tt-ico tt-to-dark">☾</span><span class="tt-lbl tt-to-light">Tema claro</span><span class="tt-lbl tt-to-dark">Tema escuro</span></button>
+<nav class="sb-nav">
+<a href="../index.html">LEIA-ME</a>
+<div class="sb-group">Certificações e notas</div>
+<a href="../certificacoes/roteiro.html">Roteiro: virar pentester / red team</a>
+<div class="sb-group">Relatórios</div>
+<a href="../writeups/htb-unclaimed.html">HTB — Unclaimed</a>
+<a href="../writeups/htb-eureka.html">HTB — Eureka</a>
+<a href="../writeups/vulnhub-napping.html">VulnHub — Napping</a>
+<a href="../writeups/vikings.html">VulnHub — Vikings</a>
+<a href="../writeups/vulnhub-lupinone.html">VulnHub — LupinOne</a>
+<div class="sb-group">Máquinas / Labs</div>
+<a href="../writeups/fit-healthy.html">FIT Healthy</a>
+<a href="../writeups/cartao-seguro.html">Cartão Seguro</a>
+<a href="../writeups/windows-privesc.html">Windows: Scheduled Task</a>
+<a href="../writeups/htb-puppet.html" class="active">HTB — Puppet (Mini Pro Lab)</a>
+<div class="sb-group">Artigos / Blog</div>
+<a href="../artigos/index.html">Todos os posts</a>
+<a href="../artigos/linux-privesc.html">Arsenal de Linux PrivEsc</a>
+<div class="sb-group">Projetos</div>
+<a href="../home-lab/index.html">Home Lab</a>
+</nav>
+<div class="sb-foot">Material de estudo · labs autorizados · <a href="../index.html#contato">contato</a></div>
+</aside>
+<main class="content">
+<section class="writeup" id="htb-puppet"><div class="wrap">
+  <a class="back" href="../index.html#htb">← voltar ao portfólio</a>
+
+  <div class="meta-row">
+    <span class="plat">HackTheBox · Mini Pro Lab</span>
+    <span class="diff critico">AVANÇADO</span>
+    <span class="tag">C2 exposto</span><span class="tag">PrintNightmare</span><span class="tag">sudo em ferramenta de automação</span><span class="tag">gestão de configuração</span><span class="tag">Active Directory</span>
+  </div>
+  <h1>HTB — Puppet</h1>
+
+  <div class="wu-sec">
+    <h2>resumo</h2>
+    <p class="u-muted">Mini Pro Lab com quatro máquinas: um servidor de arquivos Windows, um servidor de configuração Linux (Puppet Server) e um controlador de domínio. O ponto central da cadeia é que a <b>infraestrutura de automação tem poder sobre o domínio</b>: quem controla o servidor que empurra configurações para o controlador de domínio controla o domínio. Este texto explica o mecanismo de cada etapa e a correção. Os detalhes operacionais (comandos, credenciais e flags) foram omitidos.</p>
+  </div>
+
+  <div class="wu-sec">
+    <h2>fase 1 — exposição do ponto de entrada</h2>
+    <p class="u-muted">O gateway FTP permitia login anônimo e tinha, no diretório público, um arquivo de configuração de cliente de C2 e o próprio binário do cliente. A configuração apontava para <code>localhost</code>, o que parecia seguro. Mas o arquivo continha o endereço e as chaves de acesso ao servidor de C2, que ficava em outra máquina da rede interna.</p>
+    <div class="mech">
+      <b>Mecanismo:</b> a segurança do C2 dependia de ele não ser alcançável, não de autenticação forte. Ao copiar a configuração para um ponto acessível a qualquer um, o segredo deixou de ser segredo. Um arquivo "interno" virou a chave da rede.
+    </div>
+  </div>
+
+  <div class="wu-sec">
+    <h2>fase 2 — beacon existente e reconhecimento do domínio</h2>
+    <p class="u-muted">Com acesso ao C2, encontrei um beacon já ativo numa estação de arquivos, rodando como usuário de domínio comum. Fiz enumeração do Active Directory com coleta padrão do BloodHound. Nenhum caminho de ataque relevante partia desse usuário, e a verificação de ADCS não encontrou autoridade certificadora. Isso reduziu a superfície e direcionou o próximo passo para a escalada local.</p>
+    <div class="mech">
+      <b>Lição:</b> enumeração do domínio a partir de um usuário comum mostra o que ele <i>alcança</i>. Ela não prova que a rede está segura. Um caminho que não aparece aqui pode surgir de uma configuração local.
+    </div>
+  </div>
+
+  <div class="wu-sec">
+    <h2>fase 3 — escalada local por política de impressão</h2>
+    <p class="u-muted">A auditoria de privilégios locais apontou que a política de instalação de drivers de impressora não restringia a instalação a administradores, e que o aviso de elevação estava desativado. Essa combinação reabre o PrintNightmare (CVE-2021-34527): um usuário comum consegue carregar um driver malicioso pelo serviço de spooler e criar um administrador local. A partir daí, a elevação para SYSTEM foi feita com um bypass de UAC.</p>
+    <div class="mech">
+      <b>Mecanismo:</b> o serviço de spooler confia que a instalação de drivers passa pela elevação. Quando a política remove essa exigência, o caminho que deveria ser bloqueado fica aberto. A falha não está só no software: está na configuração que deveria impedi-la.
+    </div>
+    <div class="fix">
+      <b>Correção:</b> aplicar as correções do PrintNightmare, manter a restrição de instalação de drivers só para administradores, e manter o aviso de elevação ativo. Verificar se a política aplicada corresponde à intenção, não só se o patch está instalado.
+    </div>
+  </div>
+
+  <div class="wu-sec">
+    <h2>fase 4 — credenciais de SYSTEM e movimento lateral</h2>
+    <p class="u-muted">Com SYSTEM, extraí credenciais da memória do host. O hash de uma conta de serviço do Puppet era o pivô: ela roda o agente como processo, e a partir do contexto desse processo consegui acessar o compartilhamento de TI do controlador de domínio. Nele havia uma chave SSH protegida por senha, que consegui quebrar offline. Com a chave, acessei o Puppet Server, por um túnel de porta pelo beacon.</p>
+    <div class="mech">
+      <b>Mecanismo:</b> contas de serviço costumam ter privilégio mais alto do que precisam. Ao rodar como serviço, elas herdam o contexto de rede e de arquivos que o serviço usa, e isso vira o caminho lateral. Uma chave SSH protegida por senha fraca continua fraca se o arquivo estiver acessível.
+    </div>
+    <div class="fix">
+      <b>Correção:</b> dar às contas de serviço só o privilégio necessário, separar o acesso de automação do acesso a compartilhamentos administrativos, e usar senhas fortes para chaves privadas, além de restringir quem pode ler a pasta onde elas ficam.
+    </div>
+  </div>
+
+  <div class="wu-sec">
+    <h2>fase 5 — sudo em ferramenta de automação → root no Puppet Server</h2>
+    <p class="u-muted">A conta do Puppet Server podia executar a ferramenta de configuração como root, sem senha. A própria ferramenta aplica manifestos, e um manifesto pode executar comandos. Com isso, consegui root sem exploit: a permissão de usar a ferramenta já era a permissão de root.</p>
+    <div class="mech">
+      <b>Mecanismo:</b> uma ferramenta que aplica configurações como root é um executor de código como root. Dar sudo sem restrição a essa ferramenta equivale a dar root.
+    </div>
+    <div class="fix">
+      <b>Correção:</b> não liberar sudo para ferramentas que executam código arbitrário (ou restringi-las a comandos e argumentos fixos). Auditar regras de sudo com a mesma atenção que se dá a regras de administrador.
+    </div>
+  </div>
+
+  <div class="wu-sec">
+    <h2>fase 6 — do servidor de configuração ao controlador de domínio</h2>
+    <p class="u-muted">Como o Puppet Server empurra configurações para o controlador de domínio em intervalos curtos, bastou alterar um manifesto para que o agente do DC executasse um binário que eu havia colocado no compartilhamento de arquivos. O agente aplicou a alteração e executou o beacon como SYSTEM no DC. A partir daí, uma credencial armazenada com proteção DPAPI do próprio sistema revelou a senha da conta de root do domínio.</p>
+    <div class="mech">
+      <b>Mecanismo:</b> o servidor de configuração é um canal de execução com confiança de SYSTEM nos agentes. Quem escreve no manifesto controla o que roda em todas as máquinas que ele gerencia, incluindo o controlador de domínio. DPAPI protege segredos contra outros usuários, mas quem executa como SYSTEM na mesma máquina consegue decifrá-los.
+    </div>
+    <div class="fix">
+      <b>Correção:</b> tratar o servidor de configuração como ativo de tier 0, com acesso restrito e monitorado. Assinar manifestos e módulos, restringir quem pode publicar alterações, e separar o caminho de publicação do compartilhamento de arquivos. Monitorar mudanças em manifestos e execuções inesperadas nos agentes do DC.
+    </div>
+  </div>
+
+  <div class="wu-sec">
+    <h2>o que quebraria a cadeia (defesa)</h2>
+    <div class="fix">
+      <ul>
+        <li>Nunca publicar configuração de C2 em lugar acessível. Se o C2 for interno, o cliente também precisa de restrição de rede e autenticação.</li>
+        <li>Desabilitar login anônimo no FTP e revisar o que fica no diretório público.</li>
+        <li>Manter a restrição de instalação de drivers a administradores e o aviso de elevação ativo.</li>
+        <li>Dar a contas de serviço só o privilégio necessário e proteger chaves privadas com senhas fortes.</li>
+        <li>Não liberar sudo para ferramentas de automação sem restrição de comando.</li>
+        <li>Proteger o servidor de configuração como ativo de tier 0, com publicação de manifestos assinada e monitorada.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="wu-sec">
+    <h2>classes (CWE)</h2>
+    <p class="u-muted"><code>CWE-200</code> exposição de informação sensível · <code>CWE-272</code> privilégio menos que o mínimo · <code>CWE-269</code> gestão inadequada de privilégios · <code>CWE-732</code> permissões incorretas · <code>CWE-306</code> autenticação ausente em canal de execução</p>
+  </div>
+</div></section>
+</main>
+</div>
+</body>
+</html>
